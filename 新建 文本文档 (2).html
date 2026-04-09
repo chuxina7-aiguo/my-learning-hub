@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Infra 面试突击互动舱 - Q2 异步并发强化版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chosen Palette: Warm Neutrals with Indigo/Emerald/Amber Accents -->
+    <!-- Application Structure Plan: 
+         Following the established pedagogical SPA structure for Q2 (CUDA Streams):
+         1. Foundation: Synchronous vs. Asynchronous paradigms, introducing Pinned Memory.
+         2. Core Concept: The 4 steps of async execution (HostAlloc -> Create Stream -> Async Launch -> CPU Non-blocking).
+         3. Hardware Intuition: A CSS-based Interactive Timeline Simulator showing Serial vs. Overlap execution, plus an FPS chart.
+         4. Interview Arena: "Full-Spectrum" scripts covering Context, Mechanism, Implicit Sync Trap, and Memory Pool Trade-offs.
+         5. Action Center: Cursor prompts for Pinned memory bandwidth testing and Multi-stream pipeline coding.
+    -->
+    <!-- Visualization & Content Choices: 
+         1. Foundation: HTML Flexbox to compare "Stop-and-Go" vs "Highway" traffic.
+         2. Routing Flow: Interactive CSS pathway for stream creation.
+         3. Timeline Simulator: Heavy use of CSS Grid to accurately represent hardware queues (Copy Engine vs Compute Engine) without SVG/Mermaid.
+         4. FPS Chart: Chart.js Bar chart comparing Throughput.
+    -->
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; }
+        .chart-container { position: relative; width: 100%; max-width: 700px; margin-left: auto; margin-right: auto; height: 300px; max-height: 350px; }
+        @media (max-width: 640px) { .chart-container { height: 200px; } }
+        .tab-active { border-bottom: 4px solid #4f46e5; color: #4f46e5; font-weight: bold; background-color: #eff6ff; }
+        .tab-inactive { border-bottom: 4px solid transparent; color: #64748b; }
+        .step-card { transition: all 0.3s ease; }
+        .step-card:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); border-color: #4f46e5; }
+        .code-block { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+        
+        /* Timeline specific styles */
+        .timeline-grid { display: grid; grid-template-columns: 80px repeat(12, 1fr); gap: 4px; align-items: center; margin-bottom: 10px; }
+        .tl-label { font-size: 0.75rem; font-weight: bold; color: #475569; text-align: right; padding-right: 8px; }
+        .tl-block { height: 32px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: bold; color: white; transition: all 0.5s ease-in-out; opacity: 0; }
+        .show-block { opacity: 1; }
+        .bg-h2d { background-color: #3b82f6; } /* Blue */
+        .bg-calc { background-color: #10b981; } /* Green */
+        .bg-d2h { background-color: #f59e0b; } /* Amber */
+    </style>
+</head>
+<body class="antialiased selection:bg-indigo-200 selection:text-indigo-900">
+
+    <div class="max-w-6xl mx-auto px-4 py-8">
+        
+        <header class="mb-10 text-center">
+            <div class="inline-block bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full text-sm font-bold mb-4 border border-indigo-200">✨ 架构升级版：基础铺垫 + 全维面经</div>
+            <h1 class="text-4xl font-extrabold text-slate-900 mb-4 tracking-tight">AI Infra 面试突击互动舱 - Q2</h1>
+            <p class="text-lg text-slate-600 max-w-3xl mx-auto">
+                打破工业级部署的吞吐量瓶颈。本舱将带你深入理解 CUDA Stream、锁页内存 (Pinned Memory) 以及如何构建时间折叠的异步 Pipeline。
+            </p>
+        </header>
+
+        <nav class="flex flex-wrap justify-center border-b border-slate-200 mb-8 rounded-t-xl overflow-hidden bg-white shadow-sm" id="nav-tabs">
+            <button class="px-5 py-4 text-[15px] sm:text-base tab-active transition-colors" data-target="section-foundation">📚 零基础铺垫</button>
+            <button class="px-5 py-4 text-[15px] sm:text-base tab-inactive hover:bg-slate-50 transition-colors" data-target="section-routing">🔄 异步流转机制</button>
+            <button class="px-5 py-4 text-[15px] sm:text-base tab-inactive hover:bg-slate-50 transition-colors" data-target="section-optimization">⚡ 时间轴模拟器</button>
+            <button class="px-5 py-4 text-[15px] sm:text-base tab-inactive hover:bg-slate-50 transition-colors" data-target="section-interview">🎭 面霸实战厅</button>
+            <button class="px-5 py-4 text-[15px] sm:text-base tab-inactive hover:bg-slate-50 transition-colors" data-target="section-tasks">💻 实战代码库</button>
+        </nav>
+
+        <main>
+            <!-- SECTION 1: Foundation -->
+            <section id="section-foundation" class="block animate-fade-in">
+                <div class="mb-8">
+                    <h2 class="text-2xl font-bold mb-4 text-slate-800 border-l-4 border-indigo-600 pl-4">零基础铺垫：什么是 CUDA Stream 与锁页内存？</h2>
+                    <p class="text-slate-600 text-lg leading-relaxed">
+                        如果说算子优化是提升单车速度，那么多流并发就是规划高速路网。默认情况下，GPU 像一条<strong class="text-rose-600">只有单车道的乡间小路</strong>。
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                    <!-- Pain Point -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                        <div class="bg-rose-50 border-b border-rose-100 px-6 py-4 flex items-center justify-between">
+                            <h3 class="font-bold text-rose-900">痛点：“走走停停”的默认流</h3>
+                            <span class="text-2xl">🚦</span>
+                        </div>
+                        <div class="p-6 flex-grow">
+                            <p class="text-sm text-slate-600 mb-4">
+                                在 PyTorch 中如果你不显式指定，所有操作都在“默认流 (Default Stream)”中。它是<strong>绝对同步的</strong>。当 GPU 在拷贝数据时，计算核心必须闲置；当核心在计算时，PCIe 总线处于闲置。
+                            </p>
+                            <div class="bg-slate-800 text-emerald-400 p-4 rounded-lg text-sm code-block mb-4 shadow-inner leading-relaxed">
+                                <span class="text-slate-400"># 典型的串行噩梦</span><br>
+                                for frame in video:<br>
+                                &nbsp;&nbsp;tensor = frame.cuda() <span class="text-rose-400"># 总线忙，算力闲</span><br>
+                                &nbsp;&nbsp;out = model(tensor) &nbsp;&nbsp;<span class="text-emerald-400"># 算力忙，总线闲</span><br>
+                                &nbsp;&nbsp;res = out.cpu() &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-rose-400"># 总线忙，算力闲</span>
+                            </div>
+                            <p class="text-sm font-semibold text-rose-700 bg-rose-50 p-2 rounded">结果：硬件资源利用率极低，FPS 永远上不去。</p>
+                        </div>
+                    </div>
+
+                    <!-- Solution -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                        <div class="bg-indigo-50 border-b border-indigo-100 px-6 py-4 flex items-center justify-between">
+                            <h3 class="font-bold text-indigo-900">解法：CUDA Stream (多队列)</h3>
+                            <span class="text-2xl">🛣️</span>
+                        </div>
+                        <div class="p-6 flex-grow">
+                            <p class="text-sm text-slate-600 mb-4">
+                                <strong>Stream 就像是去游乐场排队的“VIP通道”</strong>。不同 Stream 之间的指令可以并行执行！现代 GPU 有独立的“拷贝引擎”和“计算引擎”。只要放进不同的流，GPU 就能“一边收货，一边加工”。
+                            </p>
+                            <div class="bg-slate-800 text-sky-300 p-4 rounded-lg text-sm code-block mb-4 shadow-inner leading-relaxed">
+                                <span class="text-slate-400"># 开启多流并发魔法</span><br>
+                                stream1 = torch.cuda.Stream()<br>
+                                stream2 = torch.cuda.Stream()<br>
+                                <br>
+                                with torch.cuda.stream(stream1):<br>
+                                &nbsp;&nbsp;process(frame1) <span class="text-slate-400"># Stream 1 干活</span><br>
+                                with torch.cuda.stream(stream2):<br>
+                                &nbsp;&nbsp;process(frame2) <span class="text-slate-400"># Stream 2 同时干活！</span>
+                            </div>
+                            <p class="text-sm font-semibold text-indigo-700 bg-indigo-50 p-2 rounded">结果：时间轴发生“折叠”，吞吐量 (FPS) 翻倍。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800 text-white rounded-2xl p-8 shadow-md border-l-8 border-amber-500 relative overflow-hidden">
+                    <div class="absolute right-[-20px] top-[-20px] text-8xl opacity-10">🔒</div>
+                    <h3 class="text-xl font-bold mb-3 text-amber-400 flex items-center">
+                        <span class="mr-2">⚠️</span> 核心先决条件：锁页内存 (Pinned Memory)
+                    </h3>
+                    <p class="text-slate-300 text-sm leading-relaxed mb-4">
+                        面试必考大坑：你想让 CPU 和 GPU 异步拷贝，**普通的 CPU 内存（malloc 分配的）是绝对做不到的！**
+                    </p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-slate-700 p-4 rounded text-sm">
+                            <h4 class="text-rose-400 font-bold mb-1">❌ 普通内存 (Pageable)</h4>
+                            <p class="text-slate-300">操作系统可能随时把它“换页”到硬盘上。GPU 去悄悄搬运数据时，万一物理地址变了就死机了。所以遇到普通内存，驱动会强行同步执行。</p>
+                        </div>
+                        <div class="bg-slate-700 p-4 rounded text-sm">
+                            <h4 class="text-emerald-400 font-bold mb-1">✅ 锁页内存 (Pinned)</h4>
+                            <p class="text-slate-300">使用 <code>cudaHostAlloc</code> 或 <code>tensor.pin_memory()</code> 分配。告诉系统：“这块内存锁死，绝不允许换页！” GPU 的 DMA 引擎这才敢放心大胆地异步偷搬数据。</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: Execution Flow -->
+            <section id="section-routing" class="hidden animate-fade-in">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+                    <h2 class="text-2xl font-bold mb-4 text-slate-800 border-l-4 border-indigo-600 pl-4">底层流转：如何构建异步代码？</h2>
+                    <p class="text-slate-600 mb-8">
+                        要实现真正的 Pipeline 重叠，我们在底层 C++ 或 Python 代码中必须严格遵循以下 4 个重构步骤。点击卡片查看具体动作。
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 relative">
+                        <div class="hidden md:block absolute top-1/2 left-0 w-full h-1 bg-indigo-100 -z-10 transform -translate-y-1/2"></div>
+                        
+                        <div class="step-card bg-slate-50 border-2 border-slate-200 rounded-xl p-6 relative bg-white z-10 cursor-pointer" onclick="updateQ2FlowText('step1')">
+                            <div class="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-xl mb-4 shadow-md">1</div>
+                            <h3 class="text-xl font-bold mb-2">内存置换</h3>
+                            <p class="text-sm font-mono text-indigo-700 bg-indigo-50 p-1 rounded inline-block mb-2">cudaHostAlloc</p>
+                        </div>
+
+                        <div class="step-card bg-slate-50 border-2 border-slate-200 rounded-xl p-6 relative bg-white z-10 cursor-pointer" onclick="updateQ2FlowText('step2')">
+                            <div class="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-xl mb-4 shadow-md">2</div>
+                            <h3 class="text-xl font-bold mb-2">多流创建</h3>
+                            <p class="text-sm font-mono text-indigo-700 bg-indigo-50 p-1 rounded inline-block mb-2">cudaStreamCreate</p>
+                        </div>
+
+                        <div class="step-card bg-slate-50 border-2 border-slate-200 rounded-xl p-6 relative bg-white z-10 cursor-pointer" onclick="updateQ2FlowText('step3')">
+                            <div class="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-xl mb-4 shadow-md">3</div>
+                            <h3 class="text-xl font-bold mb-2">异步发射</h3>
+                            <p class="text-sm font-mono text-indigo-700 bg-indigo-50 p-1 rounded inline-block mb-2">MemcpyAsync</p>
+                        </div>
+
+                        <div class="step-card bg-slate-50 border-2 border-slate-200 rounded-xl p-6 relative bg-white z-10 cursor-pointer" onclick="updateQ2FlowText('step4')">
+                            <div class="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-xl mb-4 shadow-md">4</div>
+                            <h3 class="text-xl font-bold mb-2">CPU 脱身</h3>
+                            <p class="text-sm font-mono text-indigo-700 bg-indigo-50 p-1 rounded inline-block mb-2">Non-blocking</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 bg-slate-800 text-slate-100 rounded-xl p-6 min-h-[160px] flex items-center border border-slate-700 shadow-inner">
+                        <p id="q2-flow-detail-text" class="text-lg leading-relaxed">
+                            👆 请点击上方流程卡片，查看底层异步流转机制深度解析。
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: Hardware Intuition (Timeline) -->
+            <section id="section-optimization" class="hidden animate-fade-in">
+                <div class="mb-8">
+                    <h2 class="text-2xl font-bold mb-4 text-slate-800 border-l-4 border-indigo-600 pl-4">硬件直觉：时间轴模拟器 (Timeline)</h2>
+                    <p class="text-slate-600">
+                        这是面试白板中最重要的一张图。理解 GPU 的 Copy Engine（拷贝引擎）和 Compute Engine（计算核心）是如何在时间上折叠的。
+                    </p>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-8">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-bold text-slate-800">Nsight Systems 任务重叠模拟</h3>
+                        <div class="flex space-x-3">
+                            <button id="btn-serial" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-md font-bold text-sm transition-colors">串行模式 (单流)</button>
+                            <button id="btn-overlap" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md font-bold text-sm transition-colors shadow-sm">异步重叠 (多流)</button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 overflow-x-auto">
+                        <!-- Time Headers -->
+                        <div class="timeline-grid mb-2 border-b border-slate-200 pb-2">
+                            <div class="tl-label">时间 (T) ➔</div>
+                            <div class="text-xs text-slate-400 text-center">T1</div><div class="text-xs text-slate-400 text-center">T2</div>
+                            <div class="text-xs text-slate-400 text-center">T3</div><div class="text-xs text-slate-400 text-center">T4</div>
+                            <div class="text-xs text-slate-400 text-center">T5</div><div class="text-xs text-slate-400 text-center">T6</div>
+                            <div class="text-xs text-slate-400 text-center">T7</div><div class="text-xs text-slate-400 text-center">T8</div>
+                            <div class="text-xs text-slate-400 text-center">T9</div>
+                        </div>
+
+                        <!-- PCIe H2D -->
+                        <div class="timeline-grid">
+                            <div class="tl-label">PCIe (拷贝入)</div>
+                            <div class="tl-block bg-h2d show-block t-s-1 t-o-1 col-span-1">F1-H2D</div>
+                            <div class="tl-block bg-h2d show-block t-s-4 t-o-2 col-span-1" id="h2d-2">F2-H2D</div>
+                            <div class="tl-block bg-h2d show-block t-s-7 t-o-3 col-span-1" id="h2d-3">F3-H2D</div>
+                        </div>
+
+                        <!-- Compute SM -->
+                        <div class="timeline-grid">
+                            <div class="tl-label">SM (计算核心)</div>
+                            <div class="col-span-1 empty-pad t-s-pad-1 hidden"></div> <!-- Padding for serial -->
+                            <div class="tl-block bg-calc show-block t-s-2 t-o-2 col-span-2" id="calc-1">Frame 1 算子</div>
+                            <div class="col-span-2 empty-pad t-s-pad-2 hidden"></div> <!-- Padding for serial -->
+                            <div class="tl-block bg-calc show-block t-s-5 t-o-3 col-span-2" id="calc-2">Frame 2 算子</div>
+                            <div class="col-span-2 empty-pad t-s-pad-3 hidden"></div> <!-- Padding for serial -->
+                            <div class="tl-block bg-calc show-block t-s-8 t-o-4 col-span-2" id="calc-3">Frame 3 算子</div>
+                        </div>
+
+                        <!-- PCIe D2H -->
+                        <div class="timeline-grid">
+                            <div class="tl-label">PCIe (拷贝出)</div>
+                            <div class="col-span-3 empty-pad t-s-pad-4 hidden"></div> <!-- Padding for serial -->
+                            <div class="tl-block bg-d2h show-block t-s-3 t-o-4 col-span-1" id="d2h-1">F1-D2H</div>
+                            <div class="col-span-2 empty-pad t-s-pad-5 hidden"></div> <!-- Padding for serial -->
+                            <div class="tl-block bg-d2h show-block t-s-6 t-o-5 col-span-1" id="d2h-2">F2-D2H</div>
+                            <div class="col-span-2 empty-pad t-s-pad-6 hidden"></div> <!-- Padding for serial -->
+                            <div class="tl-block bg-d2h show-block t-s-9 t-o-6 col-span-1" id="d2h-3">F3-D2H</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 p-4 bg-indigo-50 border border-indigo-100 rounded-lg text-indigo-800 text-sm font-medium" id="timeline-explainer">
+                        ☝️ <b>异步重叠模式：</b>注意看 T3 时刻。当 GPU 计算核心 (SM) 正在奋力处理 Frame 2 时，拷贝引擎并没有闲着，它正在把 Frame 3 的数据提前搬进显存。硬件资源实现了完美的 100% 榨取！
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                    <h3 class="text-xl font-bold text-slate-800 mb-4">重构带来的吞吐量收益 (示例)</h3>
+                    <div class="chart-container">
+                        <canvas id="fpsChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: Interview Arena -->
+            <section id="section-interview" class="hidden animate-fade-in">
+                <div class="mb-8">
+                    <h2 class="text-2xl font-bold mb-4 text-slate-800 border-l-4 border-indigo-600 pl-4">面霸实战厅：系统级架构视野</h2>
+                    <p class="text-slate-600">
+                        如果你只会回答“用 cudaStream”，最多是个熟练工。通过以下四个维度，向面试官展示你如何排查隐式同步、如何平衡内存占用，完成降维打击。
+                    </p>
+                </div>
+
+                <div class="flex flex-col md:flex-row gap-4 mb-6">
+                    <button class="flex-1 bg-white border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 shadow-sm rounded-xl py-4 px-6 text-center font-bold text-slate-700 transition-all focus:ring-2 focus:ring-indigo-300" onclick="showQ2Script('context')">
+                        🧐 维度 1: 业务直觉 (Context)
+                    </button>
+                    <button class="flex-1 bg-white border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 shadow-sm rounded-xl py-4 px-6 text-center font-bold text-slate-700 transition-all focus:ring-2 focus:ring-indigo-300" onclick="showQ2Script('mechanism')">
+                        ⚙️ 维度 2: 底层机制 (Mechanism)
+                    </button>
+                    <button class="flex-1 bg-white border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 shadow-sm rounded-xl py-4 px-6 text-center font-bold text-slate-700 transition-all focus:ring-2 focus:ring-indigo-300" onclick="showQ2Script('optimization')">
+                        🔥 维度 3: 隐式同步排查 (Optimization)
+                    </button>
+                    <button class="flex-1 bg-white border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 shadow-sm rounded-xl py-4 px-6 text-center font-bold text-slate-700 transition-all focus:ring-2 focus:ring-indigo-300" onclick="showQ2Script('tradeoff')">
+                        ⚖️ 维度 4: 内存池折衷 (Trade-off)
+                    </button>
+                </div>
+
+                <div id="q2-script-display" class="bg-white border border-slate-200 shadow-sm rounded-2xl p-8 min-h-[350px] relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-2 h-full bg-slate-200" id="q2-script-accent"></div>
+                    <div class="text-center text-slate-400 mt-20" id="q2-script-placeholder">
+                        <span class="text-5xl block mb-4">🎓</span>
+                        <p class="text-lg">请点击上方四个维度标签，提取高管级面霸话术。</p>
+                    </div>
+                    <div id="q2-script-content" class="hidden pl-4"></div>
+                </div>
+            </section>
+
+            <!-- SECTION: Tasks -->
+            <section id="section-tasks" class="hidden animate-fade-in">
+                <div class="mb-8">
+                    <h2 class="text-2xl font-bold mb-4 text-slate-800 border-l-4 border-indigo-600 pl-4">实战代码库：Cursor 驱动学习</h2>
+                    <p class="text-slate-600">
+                        纸上得来终觉浅。复制 Prompt 让 AI 帮你生成带打点计时的 C++ 代码，亲自跑一遍感受时间折叠的威力。
+                    </p>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- Task 1 -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden group">
+                        <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                            <h3 class="font-bold text-slate-800 text-lg flex items-center"><span class="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded text-sm mr-3">Prompt 1</span> 带宽对决：Pageable vs Pinned</h3>
+                            <button class="text-indigo-600 hover:text-indigo-800 font-semibold text-sm flex items-center transition-transform group-hover:scale-105" onclick="copyPrompt('prompt1')">📋 复制给 AI</button>
+                        </div>
+                        <div class="p-6">
+                            <p id="prompt1" class="font-mono text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">你是 CUDA 性能调优专家。请用 C++ CUDA 写一个内存拷贝性能测试代码。需求：1. 测试 `malloc` (Pageable) + `cudaMemcpy` 的带宽。2. 测试 `cudaHostAlloc` (Pinned) + `cudaMemcpyAsync` 的带宽。分别测试 H2D 和 D2H。打印出两者的耗时和理论带宽(GB/s)。并在代码关键处加中文注释解释 DMA 引擎为什么必须用锁页内存才能异步。</p>
+                        </div>
+                    </div>
+
+                    <!-- Task 2 -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden group">
+                        <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                            <h3 class="font-bold text-slate-800 text-lg flex items-center"><span class="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded text-sm mr-3">Prompt 2</span> 多流 Overlap 流水线模拟</h3>
+                            <button class="text-indigo-600 hover:text-indigo-800 font-semibold text-sm flex items-center transition-transform group-hover:scale-105" onclick="copyPrompt('prompt2')">📋 复制给 AI</button>
+                        </div>
+                        <div class="p-6">
+                            <p id="prompt2" class="font-mono text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">你是 CUDA 性能调优专家。请帮我写一个模拟 CUDA Stream Overlap 的 C++ 演示代码。需求：1. 分配一个较大的锁页内存，并将其切分为 4 个 Chunk。2. 创建 4 个独立的 CUDA Stream。3. 编写一个带一定循环耗时的 Dummy Kernel。4. 在 for 循环中，将每个 Chunk 的 H2D、Kernel、D2H 异步派发到对应的 Stream 中。5. 使用 CUDA Event 记录总时间，对比单流与多流的时间差异。</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Tab Navigation
+        const navButtons = document.querySelectorAll('#nav-tabs button');
+        const sections = document.querySelectorAll('main section');
+
+        navButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                navButtons.forEach(b => {
+                    b.classList.remove('tab-active', 'bg-eff6ff');
+                    b.classList.add('tab-inactive', 'hover:bg-slate-50');
+                });
+                btn.classList.add('tab-active');
+                btn.classList.remove('tab-inactive', 'hover:bg-slate-50');
+
+                const targetId = btn.getAttribute('data-target');
+                sections.forEach(sec => {
+                    if (sec.id === targetId) {
+                        sec.classList.remove('hidden');
+                        if (targetId === 'section-optimization' && !window.chartsRendered) {
+                            renderCharts();
+                            window.chartsRendered = true;
+                        }
+                    } else {
+                        sec.classList.add('hidden');
+                    }
+                });
+            });
+        });
+
+        // Flow Texts
+        const q2FlowTexts = {
+            step1: "<h4 class='text-xl font-bold text-indigo-700 mb-2'>1. 内存置换 (HostAlloc)</h4><p class='text-slate-300'>废弃普通的 <code>malloc</code> 或 Python 里的常规 Tensor。改用 <code>cudaHostAlloc</code> 在 CPU 端申请物理内存。在 PyTorch 中，你可以调用 <code>tensor.pin_memory()</code>。这一步是将普通内存变为“锁页内存”，是唤醒 GPU DMA (直接内存访问) 引擎，实现异步拷贝的绝对前提。</p>",
+            step2: "<h4 class='text-xl font-bold text-indigo-700 mb-2'>2. 多流创建 (Stream Creation)</h4><p class='text-slate-300'>使用 <code>cudaStreamCreate</code> (或在 PyTorch 中用 <code>torch.cuda.Stream()</code>) 至少创建两到三个独立的执行队列。每个流维护自己内部的严格顺序，但不同流之间互不干扰。这就相当于在 CPU 和 GPU 之间修了多条平行的高速公路。</p>",
+            step3: "<h4 class='text-xl font-bold text-indigo-700 mb-2'>3. 异步发射 (Async Dispatch)</h4><p class='text-slate-300'>重构代码逻辑。将所有阻塞式的 <code>cudaMemcpy</code> 替换为 <code>cudaMemcpyAsync</code>，并将它们绑定到具体的 Stream 句柄上。同时，发射 Kernel 时，也在执行配置 <code>&lt;&lt;&lt;grid, block, shared_mem, stream_id&gt;&gt;&gt;</code> 中指定所在的流。这样拷贝指令和计算指令就进入了平行的队列。</p>",
+            step4: "<h4 class='text-xl font-bold text-indigo-700 mb-2'>4. CPU 脱身 (Non-blocking)</h4><p class='text-slate-300'>由于所有操作都是 Async 异步的，CPU 执行 for 循环时，不再需要等待 GPU 算完。CPU 会在几微秒内极速地把几百个任务“扔”进各个 Stream 队列里，然后自己脱身去干别的（比如从硬盘解码读取下一帧视频），完美掩盖了 CPU 自身的延迟！</p>"
+        };
+
+        function updateQ2FlowText(step) {
+            document.getElementById('q2-flow-detail-text').innerHTML = q2FlowTexts[step];
+        }
+
+        // Timeline Simulator Logic
+        const btnSerial = document.getElementById('btn-serial');
+        const btnOverlap = document.getElementById('btn-overlap');
+        const explainer = document.getElementById('timeline-explainer');
+
+        function setGridColumn(id, startCol) {
+            const el = document.getElementById(id);
+            // remove old col-start classes
+            el.className = el.className.replace(/col-start-\d+/g, '');
+            // add new
+            el.classList.add(`col-start-${startCol}`);
+        }
+
+        function toggleTimeline(mode) {
+            const pads = document.querySelectorAll('.empty-pad');
+            if(mode === 'serial') {
+                btnSerial.classList.replace('bg-slate-200', 'bg-indigo-600');
+                btnSerial.classList.replace('text-slate-700', 'text-white');
+                btnOverlap.classList.replace('bg-indigo-600', 'bg-slate-200');
+                btnOverlap.classList.replace('text-white', 'text-slate-700');
+                
+                // Show padding blocks to force serial diagonal layout
+                pads.forEach(p => p.classList.remove('hidden'));
+                
+                // Reset overlaps
+                setGridColumn('h2d-2', 'auto'); setGridColumn('h2d-3', 'auto');
+                setGridColumn('calc-1', 'auto'); setGridColumn('calc-2', 'auto'); setGridColumn('calc-3', 'auto');
+                setGridColumn('d2h-1', 'auto'); setGridColumn('d2h-2', 'auto'); setGridColumn('d2h-3', 'auto');
+
+                explainer.innerHTML = "☝️ <b>串行模式：</b>默认流下，严格遵守 H2D -> 计算 -> D2H。图上可见大量的白色空白区域，那就是昂贵的硬件在“睡大觉”等待别人完成工作。";
+                explainer.className = "mt-4 p-4 bg-rose-50 border border-rose-100 rounded-lg text-rose-800 text-sm font-medium";
+
+            } else {
+                btnOverlap.classList.replace('bg-slate-200', 'bg-indigo-600');
+                btnOverlap.classList.replace('text-slate-700', 'text-white');
+                btnSerial.classList.replace('bg-indigo-600', 'bg-slate-200');
+                btnSerial.classList.replace('text-white', 'text-slate-700');
+                
+                // Hide padding to allow overlap
+                pads.forEach(p => p.classList.add('hidden'));
+
+                // Manually set grid column starts to simulate overlap visualization
+                setGridColumn('h2d-2', '2'); setGridColumn('h2d-3', '3');
+                setGridColumn('calc-1', '2'); setGridColumn('calc-2', '3'); setGridColumn('calc-3', '4');
+                setGridColumn('d2h-1', '4'); setGridColumn('d2h-2', '5'); setGridColumn('d2h-3', '6');
+
+                explainer.innerHTML = "☝️ <b>异步重叠模式：</b>注意看 T3 时刻。当 GPU 计算核心 (SM) 正在奋力处理 Frame 2 时，拷贝引擎正在把 Frame 3 的数据提前搬进显存，同时还在把 Frame 1 的结果拷出。硬件资源实现了完美的 100% 榨取！";
+                explainer.className = "mt-4 p-4 bg-indigo-50 border border-indigo-100 rounded-lg text-indigo-800 text-sm font-medium";
+            }
+        }
+
+        btnSerial.addEventListener('click', () => toggleTimeline('serial'));
+        btnOverlap.addEventListener('click', () => toggleTimeline('overlap'));
+        // Init as overlap mode for visual impact
+        setTimeout(() => toggleTimeline('overlap'), 100);
+
+        // Chart
+        function renderCharts() {
+            const fpsCtx = document.getElementById('fpsChart').getContext('2d');
+            new Chart(fpsCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['优化前 (默认流串行)', '优化后 (3 流异步 Overlap)'],
+                    datasets: [{
+                        label: '系统端到端吞吐量 (FPS)',
+                        data: [58, 142],
+                        backgroundColor: ['#94a3b8', '#10b981'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' }, title: {display: true, text: 'Frames Per Second (FPS)'} },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // Scripts
+        const q2Scripts = {
+            context: {
+                color: 'bg-emerald-500',
+                title: '维度 1: 业务直觉 (回答“为什么要做”)',
+                content: `
+                    <div class="border-l-4 border-emerald-500 pl-5 space-y-4">
+                        <p class="text-slate-700 leading-relaxed font-medium">“在处理流水线高帧率视频流时，我发现模型单帧的延迟（Latency）其实已经压得很低了，但系统整体 FPS 却上不去。”</p>
+                        <p class="text-slate-700 leading-relaxed font-medium">“用 Profiling 工具排查后发现，当 PCIe 拷贝数据时 GPU 算力处于闲置状态；而计算时 PCIe 又闲置了，这是典型的串行资源浪费。工业级 Pipeline 的核心目标不是无限缩短单帧延迟，而是<b>最大化整体吞吐量（Throughput）</b>。因此我决定打破默认流的束缚，引入 CUDA Stream 重构整个数据流。”</p>
+                    </div>`
+            },
+            mechanism: {
+                color: 'bg-blue-500',
+                title: '维度 2: 底层机制 (回答“怎么运作”)',
+                content: `
+                    <div class="border-l-4 border-blue-500 pl-5 space-y-4">
+                        <p class="text-slate-700 leading-relaxed font-medium">“具体的重构方案分为内存和队列两步：”</p>
+                        <p class="text-slate-700 leading-relaxed font-medium">“首先，我将 CPU 端存放图像帧的内存全部从 <code>malloc</code> 替换为 <b><code>cudaHostAlloc</code>（锁页内存）</b>。因为 GPU 的 DMA 引擎进行异步搬运时，必须保证物理内存地址不能被操作系统意外换页。”</p>
+                        <p class="text-slate-700 leading-relaxed font-medium">“接着，我创建了 3 个独立的 CUDA Stream。将每一帧图像的 H2D 拷贝（使用 Async API）、YOLO 推理 Kernel 以及 D2H 拷贝绑定在同一个 Stream 内。通过循环将不同帧派发到不同 Stream，让当前帧的计算与下一帧的数据拷贝在底层硬件上完美重叠（Overlap）。”</p>
+                    </div>`
+            },
+            optimization: {
+                color: 'bg-rose-500',
+                title: '维度 3: 隐式同步排查 (回答“踩坑与高阶排查”)',
+                content: `
+                    <div class="border-l-4 border-rose-500 pl-5 space-y-4">
+                        <p class="text-slate-700 leading-relaxed font-medium">“在实际调优中，写了多流代码并不一定能真正并发。我踩过一个极其隐蔽的坑：<b>隐式同步（Implicit Synchronization）</b>。”</p>
+                        <p class="text-slate-700 leading-relaxed font-medium">“如果代码里不小心混用了一次默认流的指令，或者不小心触发了 CPU 端的锁操作，整个 GPU 的多流并发会瞬间被强行打断，回退到串行。为了确保 Overlap 真实发生，我必须使用 <b>Nsight Systems (nsys)</b> 抓取时间轴（Timeline）。”</p>
+                        <p class="text-slate-700 leading-relaxed font-medium">“我会在 nsys 的可视化界面放大看，只有当代表 <code>Memcpy HtoD</code> 的蓝色块和代表 <code>Kernel</code> 执行的绿色块在 Y 轴的不同轨道上完全重叠时，我才确认异步优化成功闭环。”</p>
+                    </div>`
+            },
+            tradeoff: {
+                color: 'bg-amber-500',
+                title: '维度 4: 内存池折衷 (架构师视野)',
+                content: `
+                    <div class="border-l-4 border-amber-500 pl-5 space-y-4">
+                        <p class="text-slate-700 leading-relaxed font-medium">“引入锁页内存和多流并不是没有代价的。这不仅会增加代码复杂度，最核心的 Trade-off 在于<b>主机内存资源的挤兑</b>。”</p>
+                        <p class="text-slate-700 leading-relaxed font-medium">“锁页内存（Pinned Memory）会强行锁定操作系统的物理内存。如果无节制地申请，使得其他应用程序可用的物理内存急剧减少，可能导致整个宿主机系统卡顿甚至引发 OOM (Out Of Memory) 杀进程。”</p>
+                        <p class="text-slate-700 leading-relaxed font-medium">“因此，在我的工程实践中，我不会无脑 <code>cudaHostAlloc</code>。而是自己封装了一个<b>锁页内存池（Memory Pool）</b>，或者采用双缓冲/三缓冲（Double Buffering）机制，固定申请 3 块锁页内存循环复用，以此达到极致性能与宿主机系统稳定性的完美平衡。”</p>
+                    </div>`
+            }
+        };
+
+        function showQ2Script(type) {
+            const displayPlaceholder = document.getElementById('q2-script-placeholder');
+            const displayContent = document.getElementById('q2-script-content');
+            const accentBar = document.getElementById('q2-script-accent');
+            const data = q2Scripts[type];
+
+            displayPlaceholder.classList.add('hidden');
+            displayContent.innerHTML = `<h3 class="text-2xl font-bold text-slate-800 mb-6">${data.title}</h3>${data.content}`;
+            displayContent.classList.remove('hidden');
+            
+            accentBar.className = `absolute top-0 left-0 w-2 h-full ${data.color} transition-colors duration-300`;
+
+            displayContent.classList.remove('animate-fade-in');
+            void displayContent.offsetWidth; 
+            displayContent.classList.add('animate-fade-in');
+        }
+
+        // Copy
+        function copyPrompt(id) {
+            const text = document.getElementById(id).innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = event.currentTarget;
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '✅ 复制成功';
+                btn.classList.add('text-emerald-600');
+                btn.classList.remove('text-indigo-600');
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.classList.remove('text-emerald-600');
+                    btn.classList.add('text-indigo-600');
+                }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>

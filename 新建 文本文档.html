@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Infra 面试突击互动舱 - 零基础到面霸强化版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chosen Palette: Warm Neutrals with Indigo/Emerald Accents (bg-slate-50, text-slate-800, accent-indigo-600) -->
+    <!-- Application Structure Plan: 
+         The SPA structure is expanded to accommodate the user's need for foundational learning before jumping into deep technical details.
+         New Structure:
+         1. Foundation (📚 零基础铺垫): Explains WHAT a custom op is and WHY it's needed using side-by-side comparisons, bridging the knowledge gap.
+         2. Core Concept (🔄 底层路由流): The existing routing mechanism, now easier to understand after the foundation.
+         3. Hardware Intuition (⚡ 优化四板斧): Interactive hardware profiling modules.
+         4. Interview Arena (🎭 面霸实战厅): Upgraded to "Full-Spectrum" answers, covering Context, Mechanism, Optimization, and Engineering Trade-offs.
+         5. Action Center (💻 实战代码库): Cursor prompts.
+         This progression strictly follows a pedagogical path: Concept -> Deep Dive -> Optimization -> Verbal Output -> Practical Coding.
+    -->
+    <!-- Visualization & Content Choices: 
+         1. Foundation: HTML Grid comparison (Python vs C++) to visually represent performance bottlenecks without complex charts.
+         2. Routing Flow: Interactive step-by-step CSS pathway (goal: Inform/Process).
+         3. Memory Bandwidth: Chart.js Bar Chart (goal: Compare). 
+         4. Bank Conflict Simulator: CSS Grid toggle (goal: Change/Inform). 
+         5. Warp Divergence: Chart.js Doughnut chart (goal: Inform). 
+         NO SVG or Mermaid used. Used Canvas for charts and HTML/CSS/Tailwind for structural diagrams and icons (emojis/unicode).
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; }
+        .chart-container { position: relative; width: 100%; max-width: 700px; margin-left: auto; margin-right: auto; height: 350px; max-height: 400px; }
+        @media (max-width: 640px) { .chart-container { height: 250px; } }
+        .tab-active { border-bottom: 4px solid #4f46e5; color: #4f46e5; font-weight: bold; background-color: #eff6ff; }
+        .tab-inactive { border-bottom: 4px solid transparent; color: #64748b; }
+        .step-card { transition: all 0.3s ease; }
+        .step-card:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); border-color: #4f46e5; }
+        .bank-cell { transition: background-color 0.3s; }
+        .bank-conflict { animation: pulse-red 1.5s infinite; }
+        @keyframes pulse-red { 0% { background-color: #fee2e2; } 50% { background-color: #fca5a5; } 100% { background-color: #fee2e2; } }
+        .code-block { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    </style>
+</head>
+<body class="antialiased selection:bg-indigo-200 selection:text-indigo-900">
+
+    <div class="max-w-6xl mx-auto px-4 py-8">
+        
+        <header class="mb-10 text-center">
+            <div class="inline-block bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full text-sm font-bold mb-4 border border-indigo-200">✨ 架构升级版：基础铺垫 + 全维面经</div>
+            <h1 class="text-4xl font-extrabold text-slate-900 mb-4 tracking-tight">AI Infra 面试突击互动舱</h1>
+            <p class="text-lg text-slate-600 max-w-3xl mx-auto">
+                打通从“纯理论小白”到“底层性能榨汁机”的任督二脉。本应用为你补齐 PyTorch 底层机制的先决知识，并提供全方位、无死角的工业级面试话术演练。
+            </p>
+        </header>
+
+        <nav class="flex flex-wrap justify-center border-b border-slate-200 mb-8 rounded-t-xl overflow-hidden bg-white shadow-sm" id="nav-tabs">
+            <button class="px-5 py-4 text-[15px] sm:text-base tab-active transition-colors" data-target="section-foundation">📚 零基础铺垫</button>
+            <button class="px-5 py-4 text-[15px] sm:text-base tab-inactive hover:bg-slate-50 transition-colors" data-target="section-routing">🔄 底层路由流</button>
+            <button class="px-5 py-4 text-[15px] sm:text-base tab-inactive hover:bg-slate-50 transition-colors" data-target="section-optimization">⚡ 优化四板斧</button>
+            <button class="px-5 py-4 text-[15px] sm:text-base tab-inactive hover:bg-slate-50 transition-colors" data-target="section-interview">🎭 面霸实战厅</button>
+            <button class="px-5 py-4 text-[15px] sm:text-base tab-inactive hover:bg-slate-50 transition-colors" data-target="section-tasks">💻 实战代码库</button>
+        </nav>
+
+        <main>
+            <!-- [NEW] SECTION: Foundation -->
+            <section id="section-foundation" class="block animate-fade-in">
+                <div class="mb-8">
+                    <h2 class="text-2xl font-bold mb-4 text-slate-800 border-l-4 border-indigo-600 pl-4">零基础铺垫：什么是 Custom Op (自定义算子)？</h2>
+                    <p class="text-slate-600 text-lg leading-relaxed">
+                        在学习深奥的路由机制前，我们必须先搞懂：<strong class="text-indigo-700">PyTorch 已经提供了那么多好用的函数（如 torch.matmul, torch.relu），为什么还要自己写底层算子？</strong>
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                    <!-- Python Bottleneck -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                        <div class="bg-rose-50 border-b border-rose-100 px-6 py-4 flex items-center justify-between">
+                            <h3 class="font-bold text-rose-900">痛点：纯 Python 的性能噩梦</h3>
+                            <span class="text-2xl">🐢</span>
+                        </div>
+                        <div class="p-6 flex-grow">
+                            <p class="text-sm text-slate-600 mb-4">
+                                假设你要实现一个非常特殊的计算机视觉逻辑（比如改进版的 NMS 非极大值抑制）。在 Python 里写 <code>for</code> 循环处理每一个 Bounding Box，每次循环都会触发 Python 解释器的开销。GPU 强大的几千个核心就在那闲着，等待 CPU 慢吞吐地喂数据。
+                            </p>
+                            <div class="bg-slate-800 text-emerald-400 p-4 rounded-lg text-sm code-block mb-4 shadow-inner">
+                                <span class="text-slate-400"># 典型的灾难级 Python 实现</span><br>
+                                def my_slow_nms(boxes):<br>
+                                &nbsp;&nbsp;keep = []<br>
+                                &nbsp;&nbsp;for box in boxes: <span class="text-rose-400"># 这里是 CPU 串行</span><br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;if complex_iou_logic(box) > 0.5:<br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;keep.append(box)<br>
+                                &nbsp;&nbsp;return keep
+                            </div>
+                            <p class="text-sm font-semibold text-rose-700 bg-rose-50 p-2 rounded">结果：CPU 满载，GPU 利用率 0%，系统严重拥堵。</p>
+                        </div>
+                    </div>
+
+                    <!-- C++ Custom Op Solution -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                        <div class="bg-indigo-50 border-b border-indigo-100 px-6 py-4 flex items-center justify-between">
+                            <h3 class="font-bold text-indigo-900">解法：C++/CUDA Custom Op</h3>
+                            <span class="text-2xl">🚀</span>
+                        </div>
+                        <div class="p-6 flex-grow">
+                            <p class="text-sm text-slate-600 mb-4">
+                                为了榨干硬件性能，我们用 C++ 和 CUDA 将这个复杂的 <code>for</code> 循环逻辑直接写成并行在 GPU 上执行的机器码。然后，我们把这段极速的底层代码 <strong>“包装” (Bind)</strong> 成一个 Python 可以直接调用的函数，这就是 <code>torch.my_custom_op()</code>。
+                            </p>
+                            <div class="bg-slate-800 text-sky-300 p-4 rounded-lg text-sm code-block mb-4 shadow-inner">
+                                <span class="text-slate-400"># 优雅的 Custom Op 调用</span><br>
+                                import torch<br>
+                                import my_custom_backend <span class="text-slate-400"># 加载你的 C++ 动态库</span><br><br>
+                                <span class="text-slate-400"># 一行代码，直接把数据甩给 GPU 的几千个核心并行处理！</span><br>
+                                keep = torch.ops.my_custom_backend.fast_nms(boxes)
+                            </div>
+                            <p class="text-sm font-semibold text-indigo-700 bg-indigo-50 p-2 rounded">结果：无 Python 开销，GPU 瞬间秒杀计算，性能提升百倍。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-indigo-900 text-white rounded-2xl p-8 shadow-md">
+                    <h3 class="text-xl font-bold mb-4">🔑 核心认知：PyTorch 是一座冰山</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+                        <div class="bg-indigo-800/50 p-4 rounded-xl border border-indigo-700">
+                            <div class="text-2xl mb-2">🐍</div>
+                            <h4 class="font-bold text-indigo-200 mb-1">冰山露出水面 (Python)</h4>
+                            <p class="text-indigo-100">提供极佳的 API 体验。但本质上，它只是个“发号施令”的指挥官，并不干脏活累活。</p>
+                        </div>
+                        <div class="bg-indigo-800/50 p-4 rounded-xl border border-indigo-700">
+                            <div class="text-2xl mb-2">🌉</div>
+                            <h4 class="font-bold text-indigo-200 mb-1">冰山分界线 (Pybind11 & ATen)</h4>
+                            <p class="text-indigo-100">这就是为什么我们需要“绑定”。它们充当翻译官，把 Python 的张量翻译成 C++ 的内存指针。</p>
+                        </div>
+                        <div class="bg-indigo-800/50 p-4 rounded-xl border border-indigo-700">
+                            <div class="text-2xl mb-2">⚙️</div>
+                            <h4 class="font-bold text-indigo-200 mb-1">冰山庞大底座 (C++/CUDA)</h4>
+                            <p class="text-indigo-100">真正的干活主力。你的 Custom Op 就是潜入这层底座，直接接管硬件资源。</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: Routing Flow (Kept similar, updated colors) -->
+            <section id="section-routing" class="hidden animate-fade-in">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+                    <h2 class="text-2xl font-bold mb-4 text-slate-800 border-l-4 border-indigo-600 pl-4">核心路由流：翻译官如何工作？</h2>
+                    <p class="text-slate-600 mb-8">
+                        现在你知道了 Custom Op 的作用。接下来，当你在 Python 敲下那行代码时，底层框架是如何一步步路由并触发 CUDA Kernel 的？将鼠标悬停或点击下方卡片查看深入解析。
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 relative">
+                        <div class="hidden md:block absolute top-1/2 left-0 w-full h-1 bg-indigo-100 -z-10 transform -translate-y-1/2"></div>
+                        
+                        <div class="step-card bg-slate-50 border-2 border-slate-200 rounded-xl p-6 relative bg-white z-10 cursor-pointer" onclick="updateRoutingText('step1')">
+                            <div class="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-xl mb-4 shadow-md">1</div>
+                            <h3 class="text-xl font-bold mb-2">前端绑定 (注册)</h3>
+                            <p class="text-sm font-mono text-indigo-700 bg-indigo-50 p-1 rounded inline-block mb-2">pybind11 / TORCH_LIBRARY</p>
+                        </div>
+
+                        <div class="step-card bg-slate-50 border-2 border-slate-200 rounded-xl p-6 relative bg-white z-10 cursor-pointer" onclick="updateRoutingText('step2')">
+                            <div class="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-xl mb-4 shadow-md">2</div>
+                            <h3 class="text-xl font-bold mb-2">进门安检</h3>
+                            <p class="text-sm font-mono text-indigo-700 bg-indigo-50 p-1 rounded inline-block mb-2">ATen Layer</p>
+                        </div>
+
+                        <div class="step-card bg-slate-50 border-2 border-slate-200 rounded-xl p-6 relative bg-white z-10 cursor-pointer" onclick="updateRoutingText('step3')">
+                            <div class="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-xl mb-4 shadow-md">3</div>
+                            <h3 class="text-xl font-bold mb-2">核心路由分发</h3>
+                            <p class="text-sm font-mono text-indigo-700 bg-indigo-50 p-1 rounded inline-block mb-2">c10 Dispatcher</p>
+                        </div>
+
+                        <div class="step-card bg-slate-50 border-2 border-slate-200 rounded-xl p-6 relative bg-white z-10 cursor-pointer" onclick="updateRoutingText('step4')">
+                            <div class="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold text-xl mb-4 shadow-md">4</div>
+                            <h3 class="text-xl font-bold mb-2">底层触发</h3>
+                            <p class="text-sm font-mono text-indigo-700 bg-indigo-50 p-1 rounded inline-block mb-2">&lt;&lt;&lt;Kernel&gt;&gt;&gt;</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 bg-slate-800 text-slate-100 rounded-xl p-6 min-h-[160px] flex items-center border border-slate-700 shadow-inner">
+                        <p id="routing-detail-text" class="text-lg leading-relaxed">
+                            👆 请点击上方流程卡片，查看对应的底层执行机制深度解析。
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: Optimization (Kept similar) -->
+            <section id="section-optimization" class="hidden animate-fade-in">
+                <div class="mb-8">
+                    <h2 class="text-2xl font-bold mb-4 text-slate-800 border-l-4 border-indigo-600 pl-4">硬件直觉：CUDA 性能优化四板斧</h2>
+                    <p class="text-slate-600">
+                        自定义算子写出来不代表跑得快。当算子吞吐量拉胯时，必须使用 Nsight Compute (ncu) 进行排查。本模块通过交互式图表和模拟器，帮助你建立对 Memory-Bound 优化的硬件级视觉直觉。
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                    <!-- Chart 1: Memory -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-xl font-bold text-slate-800">1. Global Memory 合并访存</h3>
+                            <span class="bg-rose-100 text-rose-800 text-xs font-bold px-2 py-1 rounded border border-rose-200">最致命指标</span>
+                        </div>
+                        <p class="text-sm text-slate-500 mb-6 h-16">
+                            GPU 读取显存是一次性读一块。如果 32 个线程要的数据紧挨着（物理地址连续），一次请求搞定（合并）。如果按列读，被迫发起 32 次请求，带宽瞬间爆炸。
+                        </p>
+                        <div class="chart-container">
+                            <canvas id="memoryChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Simulator: Bank Conflict -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-xl font-bold text-slate-800">2. Shared Memory 冲突模拟</h3>
+                            <span class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-1 rounded border border-amber-200">Padding 技巧</span>
+                        </div>
+                        <p class="text-sm text-slate-500 mb-4">
+                            Shared Memory 像 32 个打饭窗口(Bank)。多个线程挤同一个窗口会引发冲突。点击下方按钮，观察 <code>+1</code> Padding 是如何巧妙错开映射的。
+                        </p>
+                        
+                        <div class="flex justify-center mb-6">
+                            <button id="toggle-bank-btn" class="bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-6 rounded-full transition-colors shadow-md">
+                                当前状态：未加 Padding (产生冲突) 🔄
+                            </button>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-4">
+                            <div class="text-xs font-bold text-slate-400 mb-2 flex justify-between px-1">
+                                <span>Bank 0</span><span>Bank 1</span><span>Bank 2</span><span>...</span><span>Bank 31</span>
+                            </div>
+                            <div id="bank-grid-row1" class="grid grid-cols-8 gap-1 mb-1"></div>
+                            <div id="bank-grid-row2" class="grid grid-cols-8 gap-1"></div>
+                            
+                            <div class="mt-6 p-3 rounded-md border text-sm font-mono shadow-inner" id="bank-status-msg">
+                                🔴 冲突警告：Thread 0 和 Thread 32 都映射到了 Bank 0，发生串行排队！
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Spilling -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-xl font-bold text-slate-800 mb-4">3. 寄存器溢出 (Register Spilling)</h3>
+                            <p class="text-slate-600 mb-4 text-sm">
+                                每个线程的“私人草稿纸”（寄存器）极其有限。如果核函数逻辑过于复杂，局部变量过多，草稿纸不够用，数据会被迫写回极慢的 Local Memory。
+                            </p>
+                            <ul class="space-y-3 text-sm text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                                <li class="flex items-start"><span class="mr-2 mt-0.5">📉</span> <span><b>后果：</b>单个线程占用资源变大，SM (流多处理器) 能容纳的 Block 数量骤减。</span></li>
+                                <li class="flex items-start"><span class="mr-2 mt-0.5">🔍</span> <span><b>排查：</b>使用 ncu 观察 <code>Achieved Occupancy</code> 指标是否远低于理论值。</span></li>
+                                <li class="flex items-start"><span class="mr-2 mt-0.5">🛠️</span> <span><b>解决：</b>通过 <code>-maxrregcount</code> 编译参数强制限制，或优化内核算法减少变量。</span></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Warp Divergence -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                        <h3 class="text-xl font-bold text-slate-800 mb-4">4. Warp 分支发散 (Divergence)</h3>
+                        <p class="text-sm text-slate-600 mb-4">
+                            CUDA 采用 SIMT 模型，同一个 Warp (32线程) 物理上只能执行同一指令。若遇到 <code>if/else</code>，走不同路线的线程必须串行执行，互相等待。
+                        </p>
+                        <div class="chart-container" style="height: 180px;">
+                            <canvas id="warpChart"></canvas>
+                        </div>
+                        <p class="text-center text-xs text-slate-400 mt-3">极端分支发散导致 50% 算力被 Mask 隐藏浪费的图示</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- [EXPANDED] SECTION: Interview Arena -->
+            <section id="section-interview" class="hidden animate-fade-in">
+                <div class="mb-8">
+                    <h2 class="text-2xl font-bold mb-4 text-slate-800 border-l-4 border-indigo-600 pl-4">面霸实战厅：全方位高维打击策略</h2>
+                    <p class="text-slate-600">
+                        抛弃死记硬背的八股文。顶级 Infra 面试官看重的是：你是否知其然（How），知其所以然（Why），并且懂工程折衷（Trade-off）。点击下方标签，获取涵盖这四大维度的“无死角”示范话术。
+                    </p>
+                </div>
+
+                <div class="flex flex-col md:flex-row gap-4 mb-6">
+                    <button class="flex-1 bg-white border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 shadow-sm rounded-xl py-4 px-6 text-center font-bold text-slate-700 transition-all focus:ring-2 focus:ring-indigo-300" onclick="showFullSpectrumScript('context')">
+                        🧐 维度 1: 业务直觉 (Context/Why)
+                    </button>
+                    <button class="flex-1 bg-white border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 shadow-sm rounded-xl py-4 px-6 text-center font-bold text-slate-700 transition-all focus:ring-2 focus:ring-indigo-300" onclick="showFullSpectrumScript('mechanism')">
+                        ⚙️ 维度 2: 底层机制 (Mechanism/How)
+                    </button>
+                    <button class="flex-1 bg-white border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 shadow-sm rounded-xl py-4 px-6 text-center font-bold text-slate-700 transition-all focus:ring-2 focus:ring-indigo-300" onclick="showFullSpectrumScript('optimization')">
+                        🔥 维度 3: 极限调优 (Optimization)
+                    </button>
+                    <button class="flex-1 bg-white border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 shadow-sm rounded-xl py-4 px-6 text-center font-bold text-slate-700 transition-all focus:ring-2 focus:ring-indigo-300" onclick="showFullSpectrumScript('tradeoff')">
+                        ⚖️ 维度 4: 工程折衷 (Trade-off)
+                    </button>
+                </div>
+
+                <div id="full-spectrum-display" class="bg-white border border-slate-200 shadow-sm rounded-2xl p-8 min-h-[350px] relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-2 h-full bg-slate-200" id="script-accent-bar"></div>
+                    <div class="text-center text-slate-400 mt-20" id="script-placeholder">
+                        <span class="text-5xl block mb-4">🎓</span>
+                        <p class="text-lg">请点击上方四个维度标签，提取高管级面霸话术。</p>
+                        <p class="text-sm mt-2">这些话术展示了如何将一个简单的技术点，升维成系统级架构思考。</p>
+                    </div>
+                    <div id="script-content" class="hidden pl-4"></div>
+                </div>
+            </section>
+
+            <!-- SECTION: Tasks (Kept similar, tweaked visual) -->
+            <section id="section-tasks" class="hidden animate-fade-in">
+                <div class="mb-8">
+                    <h2 class="text-2xl font-bold mb-4 text-slate-800 border-l-4 border-indigo-600 pl-4">实战代码库：Cursor 驱动学习</h2>
+                    <p class="text-slate-600">
+                        理论必须结合实战。直接复制以下精心设计的 Prompt 给 AI 编程助手（如 Cursor, Claude），让它生成可运行的底层代码，建立真实的工程手感。
+                    </p>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden group">
+                        <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                            <h3 class="font-bold text-slate-800 text-lg flex items-center"><span class="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded text-sm mr-3">Prompt 1</span> Pybind11 注册机制全流程还原</h3>
+                            <button class="text-indigo-600 hover:text-indigo-800 font-semibold text-sm flex items-center transition-transform group-hover:scale-105" onclick="copyPrompt('prompt1')">
+                                📋 复制给 AI
+                            </button>
+                        </div>
+                        <div class="p-6">
+                            <p id="prompt1" class="font-mono text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">你是一个资深 AI Infra 工程师。请帮我写一个最简版本的 PyTorch C++ Extension 教程代码。需求：1. 实现一个两个 Tensor 相加的 C++ 函数；2. 使用 `TORCH_LIBRARY` 或 `pybind11` 将其绑定；3. 给出一个 `setup.py` 用于编译（使用 setuptools 和 cpp_extension）；4. 给出一个 `test.py` 用于在 Python 中调用这个算子并验证结果。请把代码分块输出，并在 C++ 代码的关键行写上详尽的中文注释，解释 ATen 的类型/连续性检查机制和 PyTorch 算子注册机制。</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden group">
+                        <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                            <h3 class="font-bold text-slate-800 text-lg flex items-center"><span class="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded text-sm mr-3">Prompt 2</span> 硬件毒打：合并访存性能测试</h3>
+                            <button class="text-indigo-600 hover:text-indigo-800 font-semibold text-sm flex items-center transition-transform group-hover:scale-105" onclick="copyPrompt('prompt2')">
+                                📋 复制给 AI
+                            </button>
+                        </div>
+                        <div class="p-6">
+                            <p id="prompt2" class="font-mono text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">作为 CUDA 性能专家，请用纯 CUDA C++ 写一个简单的矩阵拷贝 (Matrix Copy) 测试程序。要求写两个 Kernel 版本：1. `copy_uncoalesced`：极差的版本（按列读取导致严重的未合并访存 uncoalesced memory access）；2. `copy_coalesced`：优秀的版本（按行读取，实现合并访存 coalesced memory access）。请在代码中用注释结合 ASCII 图，清晰标出为什么前者不合并、后者合并。并附带一个主函数，用 CUDA Event 测试这两个 kernel 在大矩阵下的运行时间差异并打印出来。</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden group">
+                        <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                            <h3 class="font-bold text-slate-800 text-lg flex items-center"><span class="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded text-sm mr-3">Prompt 3</span> 玄学破解：Bank Conflict 与 Padding</h3>
+                            <button class="text-indigo-600 hover:text-indigo-800 font-semibold text-sm flex items-center transition-transform group-hover:scale-105" onclick="copyPrompt('prompt3')">
+                                📋 复制给 AI
+                            </button>
+                        </div>
+                        <div class="p-6">
+                            <p id="prompt3" class="font-mono text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">作为 CUDA 性能专家，请用 CUDA C++ 写一个利用 Shared Memory 实现矩阵转置 (Matrix Transpose) 的 Kernel。需求：1. 第一个版本 `transpose_conflict` 使用常规声明 `__shared__ float smem[TILE_DIM][TILE_DIM]`，这会产生严重的 Bank Conflict；2. 第二个版本 `transpose_padding` 通过增加 Padding (例如 `__shared__ float smem[TILE_DIM][TILE_DIM + 1]`) 来解决 Bank Conflict。请在代码注释中详细画图或解释 Bank 映射是如何因为这个 `+1` 被完美错开的。代码要能直接被 nvcc 编译，并包含性能对比计时代码。</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Tab Navigation Logic
+        const navButtons = document.querySelectorAll('#nav-tabs button');
+        const sections = document.querySelectorAll('main section');
+
+        navButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                navButtons.forEach(b => {
+                    b.classList.remove('tab-active', 'bg-eff6ff');
+                    b.classList.add('tab-inactive', 'hover:bg-slate-50');
+                });
+                btn.classList.add('tab-active');
+                btn.classList.remove('tab-inactive', 'hover:bg-slate-50');
+
+                const targetId = btn.getAttribute('data-target');
+                sections.forEach(sec => {
+                    if (sec.id === targetId) {
+                        sec.classList.remove('hidden');
+                        if (targetId === 'section-optimization' && !window.chartsRendered) {
+                            renderCharts();
+                            renderBankGrid(false);
+                            window.chartsRendered = true;
+                        }
+                    } else {
+                        sec.classList.add('hidden');
+                    }
+                });
+            });
+        });
+
+        // Routing Section Interactive Text
+        const routingTexts = {
+            step1: "<h4 class='text-xl font-bold text-indigo-700 mb-2'>1. 前端绑定 (Python 到 C++ 的桥梁)</h4><p class='text-slate-300'>Python 解释器本身并不直接懂得如何执行底层硬件指令。我们需要通过 <code>pybind11</code> 库（在 PyTorch 中常被宏封装为 <code>TORCH_LIBRARY</code>）。我们在 C++ 源码中写下绑定逻辑，相当于在 Python 的运行时环境中强行注册了一个模块。当你在 Python 输入 <code>torch.ops.my_op</code> 时，Python 知道：“哦，这其实是指向那个特定的 C++ 内存地址的函数”。</p>",
+            step2: "<h4 class='text-xl font-bold text-indigo-700 mb-2'>2. 进门安检 (ATen 库的严谨性)</h4><p class='text-slate-300'>C++ 函数接收到 Python 传来的参数后，请求首先进入 ATen 层。这一层极其关键，它负责防呆。它会执行 <code>tensor.is_contiguous()</code> 检查数据在物理内存上是不是连续的块；检查 <code>tensor.dtype()</code> 确保类型匹配（FP32/FP16）；检查 <code>tensor.device()</code> 确保数据确实躺在你期望的显卡显存里，而不是主内存里。</p>",
+            step3: "<h4 class='text-xl font-bold text-indigo-700 mb-2'>3. 核心分发 (Dispatcher 的查表艺术)</h4><p class='text-slate-300'>这是高频考点。PyTorch 为了支持海量异构硬件，其底层的 c10 库实现了一个动态分发器。它维护了一张庞大的虚函数表 (vtable)。系统会提取刚才安检得到的 Tensor 信息组成一把 Key（例如：<code>设备=CUDA, 数据=Float32, 布局=Strided</code>），然后去这个超大字典里查表，从而绝对精准地路由到专门为这个 Key 编写的 GPU Kernel 函数。</p>",
+            step4: "<h4 class='text-xl font-bold text-indigo-700 mb-2'>4. 底层触发 (CUDA Kernel Launch)</h4><p class='text-slate-300'>经历了漫长但极速的框架层流转，指令终于来到了裸机层。路由到的最终 C++ 函数内部，会使用 CUDA 特有的 <code>&lt;&lt;&lt;grid_dim, block_dim, shared_mem, stream_id&gt;&gt;&gt;</code> 语法，调用 NVIDIA 的 <code>cudaLaunchKernel</code> Runtime API，将编译好的 PTX/SASS 机器码指令流正式压入 GPU 的硬件调度器中，几千个核心瞬间启动。</p>"
+        };
+
+        function updateRoutingText(step) {
+            document.getElementById('routing-detail-text').innerHTML = routingTexts[step];
+        }
+
+        // Bank Conflict Simulator Logic
+        let isPadded = false;
+        function renderBankGrid() {
+            const row1 = document.getElementById('bank-grid-row1');
+            const row2 = document.getElementById('bank-grid-row2');
+            const msgBox = document.getElementById('bank-status-msg');
+            const btn = document.getElementById('toggle-bank-btn');
+            
+            row1.innerHTML = '';
+            row2.innerHTML = '';
+
+            for(let i=0; i<8; i++) {
+                let bg1 = (i===0 && !isPadded) ? 'bg-rose-500 bank-conflict text-white' : 'bg-slate-200 text-slate-500';
+                row1.innerHTML += `<div class="h-8 ${bg1} rounded flex items-center justify-center text-xs font-bold">${i}</div>`;
+                
+                let val2 = isPadded ? i + 31 : i + 32;
+                let bg2 = '';
+                if (!isPadded && i===0) bg2 = 'bg-rose-500 bank-conflict text-white';
+                else if (isPadded && i===1) bg2 = 'bg-indigo-500 text-white';
+                else bg2 = 'bg-slate-200 text-slate-500';
+
+                let displayVal = val2 > 39 ? '...' : val2;
+                
+                row2.innerHTML += `<div class="h-8 ${bg2} rounded flex items-center justify-center text-xs font-bold shadow-sm">${displayVal}</div>`;
+            }
+
+            if(isPadded) {
+                row1.innerHTML += `<div class="h-8 bg-amber-200 rounded flex items-center justify-center text-xs font-bold text-amber-800 col-span-8 mt-1 border border-amber-300 shadow-sm"> +1 Padding (用空气占据了 Bank 0 的位置)</div>`;
+                btn.innerHTML = '当前状态：增加 +1 Padding (消除冲突) ✅';
+                btn.className = 'bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-full transition-colors shadow-md';
+                msgBox.className = 'mt-6 p-4 rounded-md border text-sm font-mono border-emerald-200 bg-emerald-50 text-emerald-800 shadow-inner';
+                msgBox.innerHTML = '<b>✅ 冲突解除：</b>由于无用的 Padding 数据霸占了行尾，导致下一行的开头有效数据（数字32）被顺延“挤”到了 Bank 1 窗口。Thread 0 访问 Bank 0，Thread 32 访问 Bank 1，完美的并行！';
+            } else {
+                btn.innerHTML = '当前状态：未加 Padding (产生冲突) 🔄';
+                btn.className = 'bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-6 rounded-full transition-colors shadow-md';
+                msgBox.className = 'mt-6 p-4 rounded-md border text-sm font-mono border-rose-200 bg-rose-50 text-rose-800 shadow-inner';
+                msgBox.innerHTML = '<b>🔴 冲突警告：</b>由于没有错位，Thread 0 (想读地址0) 和 Thread 32 (想读地址32) 的物理映射刚好首尾相连撞车，都映射到了 Bank 0 窗口，发生强制串行排队！';
+            }
+        }
+
+        document.getElementById('toggle-bank-btn').addEventListener('click', () => {
+            isPadded = !isPadded;
+            renderBankGrid();
+        });
+
+        // Chart.js Implementations
+        function renderCharts() {
+            const memCtx = document.getElementById('memoryChart').getContext('2d');
+            new Chart(memCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['优秀：合并访存 (一次事务拿满)', '灾难：非合并访存 (零碎内存请求)'],
+                    datasets: [{
+                        label: '理论显存带宽利用率 (%)',
+                        data: [100, 12.5],
+                        backgroundColor: ['#4f46e5', '#e11d48'],
+                        borderRadius: 6,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { backgroundColor: '#1e293b', padding: 12, callbacks: { label: function(context) { return ' ' + context.parsed.y + '% 极高/极低带宽利用率'; } } }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, max: 100, grid: { color: '#f1f5f9' }, title: {display: true, text: '吞吐量占比'} },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            const warpCtx = document.getElementById('warpChart').getContext('2d');
+            new Chart(warpCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['活跃线程 (执行 True 分支)', '空闲线程 (被强行 Mask 挂起)'],
+                    datasets: [{
+                        data: [16, 16],
+                        backgroundColor: ['#4f46e5', '#e2e8f0'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '75%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { padding: 20 } },
+                        tooltip: { backgroundColor: '#1e293b', padding: 10 }
+                    }
+                }
+            });
+        }
+
+        // Full Spectrum Interview Scripts
+        const fullSpectrumScripts = {
+            context: {
+                color: 'bg-emerald-500',
+                title: '维度 1: 业务直觉 (回答“为什么”)',
+                content: `
+                    <div class="mb-4">
+                        <span class="inline-block bg-slate-100 text-slate-600 text-xs font-bold px-2 py-1 rounded mb-2">面试官的隐藏测试点</span>
+                        <p class="text-sm text-slate-500">测试你是不是只会盲目优化，懂不懂得在业务痛点出现时才引入高维护成本的 C++ 代码。</p>
+                    </div>
+                    <div class="border-l-4 border-emerald-500 pl-5 space-y-4">
+                        <p class="text-slate-700 leading-relaxed font-medium"><b>“面试官您好，在决定写 Custom Op 之前，我一定会先评估业务痛点。</b>例如在我负责的 CV 流水线项目中，我发现尽管模型本身在 GPU 上跑得飞快，但是后处理的 NMS（非极大值抑制）却成了木桶的最短板。”</p>
+                        <p class="text-slate-700 leading-relaxed font-medium">“如果纯用 Python 实现，它不可避免地存在 for 循环，导致 CPU 串行执行，而此时 GPU 利用率几乎跌到 0。虽然可以用 TorchScript 或 torch.compile 尝试图优化，但在处理这种带有极强逻辑分支（如 IoU 阈值过滤）的任务时，JIT 编译器的效果往往不佳。<b>为了打破这个僵局，榨干硬件性能，我决定手动将这部分逻辑下推（lower）到 C++ 和 CUDA 层面，写一个 Custom Op。</b>”</p>
+                    </div>
+                `
+            },
+            mechanism: {
+                color: 'bg-blue-500',
+                title: '维度 2: 底层机制 (回答“怎么运作”)',
+                content: `
+                    <div class="mb-4">
+                        <span class="inline-block bg-slate-100 text-slate-600 text-xs font-bold px-2 py-1 rounded mb-2">面试官的隐藏测试点</span>
+                        <p class="text-sm text-slate-500">测试你是不是只会对着官方模板 Ctrl+C，有没有真正看过 PyTorch c10 层的源码分发逻辑。</p>
+                    </div>
+                    <div class="border-l-4 border-blue-500 pl-5 space-y-4">
+                        <p class="text-slate-700 leading-relaxed font-medium"><b>“在实现这个 Custom Op 时，我不仅关注了 CUDA 核函数，还特别研究了它是如何安全地挂载到 PyTorch 运行时的。</b>”</p>
+                        <p class="text-slate-700 leading-relaxed font-medium">“首先，我在前端使用了 <code>pybind11</code> 宏将 C++ 符号注册给 Python。但真正核心的是 ATen 层和 c10 分发器（Dispatcher）。在我的 C++ 包装函数中，为了防止用户传入非对齐的脏数据导致 GPU 内存越界报错，我显式地调用了 <code>.contiguous()</code> 强行整理内存布局。随后，当算子被触发时，PyTorch 的动态分发机制会根据传入 Tensor 的元数据（例如它是 CUDA 设备上的 Half 类型），通过查 vtable，在几微秒内极速且零拷贝地把数据指针抛给我的底层 CUDA Kernel。”</p>
+                    </div>
+                `
+            },
+            optimization: {
+                color: 'bg-rose-500',
+                title: '维度 3: 极限调优 (回答“如何变态快”)',
+                content: `
+                    <div class="mb-4">
+                        <span class="inline-block bg-slate-100 text-slate-600 text-xs font-bold px-2 py-1 rounded mb-2">面试官的隐藏测试点</span>
+                        <p class="text-sm text-slate-500">进入深水区，测试你的硬件直觉（Memory-Bound vs Compute-Bound）以及工业级 Profiling 工具使用。</p>
+                    </div>
+                    <div class="border-l-4 border-rose-500 pl-5 space-y-4">
+                        <p class="text-slate-700 leading-relaxed font-medium"><b>“算子跑通只是第一步。在基准测试中，如果发现吞吐量不及预期，我绝对不会在 Python 层用 <code>time.time()</code> 去盲猜，那会被异步机制欺骗。我直接挂载 Nsight Compute (ncu) 抓指标。</b>”</p>
+                        <p class="text-slate-700 leading-relaxed font-medium">“通常，自定义算子的主要瓶颈都在访存（Memory-Bound）。我会优先盯着 Global Memory 的 Sector 访问图表。如果在计算 IoU 时按列拉取坐标，会造成严重的<b>非合并访存（Uncoalesced Access）</b>，浪费极高带宽。我会修改二维 block/thread 映射，强迫同一个 Warp 读连续内存。”</p>
+                        <p class="text-slate-700 leading-relaxed font-medium">“进一步，如果使用了 Shared Memory 做 Tiling，我会检查是否发生 <b>Bank Conflict</b>。遇到冲突时，利用一个简单粗暴但极其有效的工程 Hack——在声明 Shared Memory 的列维度增加一个 <code>+1</code> 的 <b>Padding</b>，强行错开硬件映射，使并行读取能力满血复活。”</p>
+                    </div>
+                `
+            },
+            tradeoff: {
+                color: 'bg-amber-500',
+                title: '维度 4: 工程折衷 (回答“架构视角”)',
+                content: `
+                    <div class="mb-4">
+                        <span class="inline-block bg-slate-100 text-slate-600 text-xs font-bold px-2 py-1 rounded mb-2">面试官的隐藏测试点</span>
+                        <p class="text-sm text-slate-500">超高维打击。区分“写码工人”与“架构师”。有没有意识到引入 C++ 会给团队带来怎样的维护灾难？</p>
+                    </div>
+                    <div class="border-l-4 border-amber-500 pl-5 space-y-4">
+                        <p class="text-slate-700 leading-relaxed font-medium"><b>“但作为工程实现者，我也非常清楚 Custom Op 带来的‘技术债务’。</b>引入 C++ 和 CUDA 虽然获得了极致性能，但也破坏了 Python 极佳的跨平台性和可维护性。”</p>
+                        <p class="text-slate-700 leading-relaxed font-medium">“一方面，每次换一个 PyTorch 大版本或者更换 NVCC 编译器，我们可能都要重新排查 ABI 兼容性问题进行重新编译。另一方面，团队中纯研究员（Researcher）往往很难阅读和修改这些底层算子。”</p>
+                        <p class="text-slate-700 leading-relaxed font-medium">“因此，<b>我的折衷哲学是：二八定律。</b>只对那 20% 严重阻塞整条 Pipeline 且逻辑已经稳定固化的模块（比如 NMS、特殊的 Attention 结构）采用 Custom Op 榨干性能。对于其他 80% 依然处于频繁迭代期的网络结构，我更倾向于直接使用原生的 PyTorch 算子，或者依赖 Triton 这类能极大降低编写门槛的 DSL（领域特定语言）来平衡性能与开发效率。”</p>
+                    </div>
+                `
+            }
+        };
+
+        function showFullSpectrumScript(type) {
+            const displayPlaceholder = document.getElementById('script-placeholder');
+            const displayContent = document.getElementById('script-content');
+            const accentBar = document.getElementById('script-accent-bar');
+            const data = fullSpectrumScripts[type];
+
+            displayPlaceholder.classList.add('hidden');
+            displayContent.innerHTML = `<h3 class="text-2xl font-bold text-slate-800 mb-6">${data.title}</h3>${data.content}`;
+            displayContent.classList.remove('hidden');
+            
+            // Update accent bar color
+            accentBar.className = `absolute top-0 left-0 w-2 h-full ${data.color} transition-colors duration-300`;
+
+            // Reset animation
+            displayContent.classList.remove('animate-fade-in');
+            void displayContent.offsetWidth; 
+            displayContent.classList.add('animate-fade-in');
+        }
+
+        // Copy to clipboard function
+        function copyPrompt(id) {
+            const text = document.getElementById(id).innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = event.currentTarget;
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '✅ 复制成功，快去提问';
+                btn.classList.add('text-emerald-600');
+                btn.classList.remove('text-indigo-600');
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.classList.remove('text-emerald-600');
+                    btn.classList.add('text-indigo-600');
+                }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>
